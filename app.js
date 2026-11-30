@@ -223,7 +223,7 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
       qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa"><b>問'+esc(q.no)+'　答え：'+LB[q.ans]+'</b>　'+esc(q.exp)+'</div>';});});}
   return h;}
 function printPage(k){var e=examOf[k];theme(k);
-  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="print/'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、問題編のあとに解答・解説編が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
+  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、問題編のあとに解答・解説編が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
   h+='<label class="pck"><input type="checkbox" id="pans"'+(PR.ans?' checked':'')+'> 解答・解説編もつける</label>';
   e.units.forEach(function(u){h+='<label class="pck"><input type="checkbox" class="pu-c" data-u="'+u+'"'+(PR.off[u]?'':' checked')+'> '+esc(ulabel(u))+'（'+qsOf(u).length+'問）</label>';});
   h+='<button class="btn o" id="doprint">印刷する</button></div><div id="pbody">'+printBody(k)+'</div>';
