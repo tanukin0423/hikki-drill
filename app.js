@@ -20,7 +20,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 var EXPL={};
 function loadExpl(u){if(EXPL[u]!==undefined)return EXPL[u];EXPL[u]=fetch('expl/'+u+'.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return EXPL[u];}
 function expHtml(q,head){return '<div class="exp xp" data-u="'+esc(q.unit)+'" data-no="'+esc(q.no)+'"'+(head?' data-head="'+esc(head)+'"':'')+'>'+(head?'<b>'+esc(head)+'</b><br>':'<b>解説</b><br>')+esc(q.exp)+'</div>';}
-function upgradeExp(root){Array.prototype.forEach.call((root||document).querySelectorAll('.xp'),function(el){var Pm=loadExpl(el.getAttribute('data-u'));if(!Pm||!Pm.then)return;Pm.then(function(d){var e=d&&d[el.getAttribute('data-no')];if(!e)return;var hd=el.getAttribute('data-head')||'解説';var h='<b>'+esc(hd)+'</b>';if(e.img)h+='<img class="xfig" alt="図で整理" src="'+e.img+'">';if(e.steps&&e.steps.length){h+='<div class="xh">解き方</div><ol class="xs">'+e.steps.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';}if(e.ans)h+='<div class="xa">答え　'+esc(e.ans)+'</div>';if(e.check)h+='<div class="xc">検算　'+esc(e.check)+'</div>';if(e.point)h+='<div class="xp2"><b>ポイント</b>　'+esc(e.point)+'</div>';el.innerHTML=h;});});}
+function upgradeExp(root){var ps=[];Array.prototype.forEach.call((root||document).querySelectorAll('.xp'),function(el){var Pm=loadExpl(el.getAttribute('data-u'));if(!Pm||!Pm.then)return;ps.push(Pm.then(function(d){var e=d&&d[el.getAttribute('data-no')];if(!e)return;var hd=el.getAttribute('data-head')||'解説';var h='<b>'+esc(hd)+'</b>';if(e.img)h+='<img class="xfig" alt="図で整理" src="'+e.img+'">';if(e.steps&&e.steps.length){h+='<div class="xh">解き方</div><ol class="xs">'+e.steps.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';}if(e.ans)h+='<div class="xa">答え　'+esc(e.ans)+'</div>';if(e.check)h+='<div class="xc">検算　'+esc(e.check)+'</div>';if(e.point)h+='<div class="xp2"><b>ポイント</b>　'+esc(e.point)+'</div>';el.innerHTML=h;}));});return Promise.all(ps);}
 function unitStat(u){var s=load();var a=qsOf(u),d=0,ok=0;a.forEach(function(q){var r=s.r[q.id];if(r){d++;if(r.ok)ok++;}});return {total:a.length,done:d,ok:ok};}
 // ---- 画面 ----
 var session=null; // {ids:[], i:0, mode:'unit'|'wrong', unit, results:{}}
@@ -219,26 +219,26 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){naviga
 // ---- 印刷 ----
 function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.name)+'　問題集</h1><div>就活の木　筆記ドリル</div></div>';
   var us=e.units.filter(function(u){return !PR.off[u];});
-  h+='<h2 class="ph">問題編</h2>';
-  us.forEach(function(u){var qs=qsOf(u);h+='<h3 class="pu">'+esc(ulabel(u))+'（'+qs.length+'問）</h3>';
+  us.forEach(function(u,ui){var qs=qsOf(u);h+='<h3 class="pu'+(ui>0?' brk':'')+'">'+esc(ulabel(u))+'（'+qs.length+'問）　問題</h3>';
     qs.forEach(function(q){var LB=q.lb||LET;
-      h+='<div class="pq"><div class="pno">問'+esc(q.no)+'</div>'+qBodyHtml(q,LB)+'<ol class="po">'+q.opts.map(function(o,i){return '<li><span class="k">'+LB[i]+'</span>'+esc(o)+'</li>';}).join('')+'</ol></div>';});});
-  if(PR.ans){h+='<h2 class="ph brk">解答・解説編</h2>';
-    us.forEach(function(u){var qs=qsOf(u);h+='<h3 class="pu">'+esc(ulabel(u))+'</h3>';
-      qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa"><b>問'+esc(q.no)+'　答え：'+LB[q.ans]+'</b>　'+esc(q.exp)+'</div>';});});}
+      h+='<div class="pq"><div class="pno">問'+esc(q.no)+'</div>'+qBodyHtml(q,LB)+'<ol class="po">'+q.opts.map(function(o,i){return '<li><span class="k">'+LB[i]+'</span>'+esc(o)+'</li>';}).join('')+'</ol></div>';});
+    if(PR.ans){h+='<h3 class="pu brk">'+esc(ulabel(u))+'　解説</h3>';
+      qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa">'+expHtml(q,'問'+q.no+'　答え：'+LB[q.ans])+'</div>';});}});
   return h;}
+function printReady(){var b=document.getElementById('pbody');return upgradeExp(b).then(function(){var im=Array.prototype.slice.call(b.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;});}));});}
 function printPage(k){var e=examOf[k];theme(k);
-  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="print/'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、各単元ごとに、問題のあとに図つきの解説が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
-  h+='<label class="pck"><input type="checkbox" id="pans"'+(PR.ans?' checked':'')+'> 解答・解説編もつける</label>';
+  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="print/'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、各単元ごとに、問題のあとに図つきの解説が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各単元は「問題→図つきの解説」の順に並びます。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
+  h+='<label class="pck"><input type="checkbox" id="pans"'+(PR.ans?' checked':'')+'> 図つきの解説もつける（各単元の問題のあと）</label>';
   e.units.forEach(function(u){h+='<label class="pck"><input type="checkbox" class="pu-c" data-u="'+u+'"'+(PR.off[u]?'':' checked')+'> '+esc(ulabel(u))+'（'+qsOf(u).length+'問）</label>';});
   h+='<button class="btn o" id="doprint">印刷する</button></div><div id="pbody">'+printBody(k)+'</div>';
   app.innerHTML=h;
   var ps=document.getElementById('pgstyle');if(!ps){ps=document.createElement('style');ps.id='pgstyle';document.head.appendChild(ps);}
   ps.textContent='@media print{@page{@bottom-center{content:"筆記ドリル　'+e.name.replace(/["\\]/g,'')+'　　" counter(page) " / " counter(pages);font-size:10pt;color:#444;font-family:sans-serif}}}';
-  function re(){document.getElementById('pbody').innerHTML=printBody(k);}
+  function re(){document.getElementById('pbody').innerHTML=printBody(k);upgradeExp(document.getElementById('pbody'));}
+  re();
   document.getElementById('pans').onchange=function(){PR.ans=this.checked;re();};
   Array.prototype.forEach.call(app.querySelectorAll('.pu-c'),function(c){c.onchange=function(){PR.off[c.getAttribute('data-u')]=!c.checked;re();};});
-  document.getElementById('doprint').onclick=function(){window.print();};}
+  var pb=document.getElementById('doprint');pb.onclick=function(){pb.disabled=true;pb.textContent='準備中…';printReady().then(function(){pb.disabled=false;pb.textContent='印刷する';window.print();});};}
 
 })();
 
