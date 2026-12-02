@@ -16,6 +16,11 @@ function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
 function rec(id,ok){var s=load();var r=s.r[id]||{n:0,c:0};r.n++;if(ok)r.c++;r.ok=ok;r.t=Date.now();s.r[id]=r;save(s);}
 function wrongIds(){var s=load();return Q.quiz.filter(function(q){return s.r[q.id]&&s.r[q.id].ok===false;}).map(function(q){return q.id;});}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+var EXPL={};
+function loadExpl(u){if(EXPL[u]!==undefined)return EXPL[u];EXPL[u]=fetch('expl/'+u+'.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});return EXPL[u];}
+function expHtml(q,head){return '<div class="exp xp" data-u="'+esc(q.unit)+'" data-no="'+esc(q.no)+'"'+(head?' data-head="'+esc(head)+'"':'')+'>'+(head?'<b>'+esc(head)+'</b><br>':'<b>解説</b><br>')+esc(q.exp)+'</div>';}
+function upgradeExp(root){Array.prototype.forEach.call((root||document).querySelectorAll('.xp'),function(el){var Pm=loadExpl(el.getAttribute('data-u'));if(!Pm||!Pm.then)return;Pm.then(function(d){var e=d&&d[el.getAttribute('data-no')];if(!e)return;var hd=el.getAttribute('data-head')||'解説';var h='<b>'+esc(hd)+'</b>';if(e.img)h+='<img class="xfig" alt="図で整理" src="'+e.img+'">';if(e.steps&&e.steps.length){h+='<div class="xh">解き方</div><ol class="xs">'+e.steps.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';}if(e.ans)h+='<div class="xa">答え　'+esc(e.ans)+'</div>';if(e.check)h+='<div class="xc">検算　'+esc(e.check)+'</div>';if(e.point)h+='<div class="xp2"><b>ポイント</b>　'+esc(e.point)+'</div>';el.innerHTML=h;});});}
 function unitStat(u){var s=load();var a=qsOf(u),d=0,ok=0;a.forEach(function(q){var r=s.r[q.id];if(r){d++;if(r.ok)ok++;}});return {total:a.length,done:d,ok:ok};}
 // ---- 画面 ----
 var session=null; // {ids:[], i:0, mode:'unit'|'wrong', unit, results:{}}
@@ -92,11 +97,11 @@ function showQ(){
   });
   if(answered){var r=session.results[id];
     h+='<div class="res '+(r.ok?'ok':'ng')+'">'+(r.ok?'⭕ 正解！':'❌ ざんねん。正解は「'+LB[q.ans]+'」です。')+'</div>';
-    h+='<div class="exp"><b>解説</b><br>'+esc(q.exp)+'</div>';
+    h+=expHtml(q,'解説');
     var last=session.i===session.ids.length-1;
     h+='<div class="dock"><div class="in"><button class="btn o" id="next">'+(last?'結果を見る':'次の問題へ')+'</button></div></div>';
   }
-  app.innerHTML=h;
+  app.innerHTML=h;upgradeExp(app);
   if(!answered){Array.prototype.forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){
     var i=+b.getAttribute('data-i');var ok=i===q.ans;session.results[id]={pick:i,ok:ok};rec(id,ok);showQ();
     var res=app.querySelector('.res');if(res)res.scrollIntoView({behavior:'smooth',block:'center'});};});}
@@ -200,11 +205,11 @@ function mockResult(){
   session.ids.forEach(function(id,k){var q=byId[id],LB=q.lb||LET,a=session.ans[id],g2=(a!==undefined&&a===q.ans);
     h+='<details class="rv"><summary>'+(g2?'⭕':(a===undefined?'⏳':'❌'))+' '+(k+1)+'. '+esc(ulabel(q.unit))+'　問'+q.no+'</summary>'+qBodyHtml(q,LB);
     q.opts.forEach(function(o,i){var c='opt';if(i===q.ans)c+=' ok';else if(i===a)c+=' ng';h+='<div class="'+c+'" style="cursor:default"><span class="k">'+LB[i]+'</span><span>'+esc(o)+'</span></div>';});
-    h+='<div class="exp"><b>'+(g2?'正解です':(a===undefined?'答えていません':'あなたの答え：'+LB[a]))+'　正解：'+LB[q.ans]+'</b><br>'+esc(q.exp)+'</div></details>';});
+    h+=expHtml(q,(g2?'正解です':(a===undefined?'答えていません':'あなたの答え：'+LB[a]))+'　正解：'+LB[q.ans])+'</details>';});
   var w=wrongIds().length;
   if(w)h+='<a class="btn o" href="#/wrong">間違えた問題だけ、やり直す（'+w+'問）</a>';
   h+='<button class="btn" id="again">同じ設定で、もう一度</button><a class="btn ghost" href="#/mock">力試しの設定へ</a><a class="btn ghost" href="#/">トップへ</a>';
-  app.innerHTML=h;
+  app.innerHTML=h;upgradeExp(app);
   document.getElementById('again').onclick=startMock;
 }
 
@@ -223,7 +228,7 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
       qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa"><b>問'+esc(q.no)+'　答え：'+LB[q.ans]+'</b>　'+esc(q.exp)+'</div>';});});}
   return h;}
 function printPage(k){var e=examOf[k];theme(k);
-  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、問題編のあとに解答・解説編が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
+  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="print/'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a><div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、各単元ごとに、問題のあとに図つきの解説が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
   h+='<label class="pck"><input type="checkbox" id="pans"'+(PR.ans?' checked':'')+'> 解答・解説編もつける</label>';
   e.units.forEach(function(u){h+='<label class="pck"><input type="checkbox" class="pu-c" data-u="'+u+'"'+(PR.off[u]?'':' checked')+'> '+esc(ulabel(u))+'（'+qsOf(u).length+'問）</label>';});
   h+='<button class="btn o" id="doprint">印刷する</button></div><div id="pbody">'+printBody(k)+'</div>';
