@@ -70,3 +70,6 @@ details.rv{border:1px solid var(--l);border-radius:12px;padding:8px 12px;margin:
 .exp .xa{background:#fff1e6;border-left:5px solid #e8590c;color:#c2410c;font-weight:700;padding:8px 10px;border-radius:6px;margin:8px 0}
 .exp .xc{font-size:14px;color:#2d5a43;margin:4px 0 8px}
 .exp .xp2{background:#fff3b0;border-left:5px solid #d99a00;padding:8px 10px;border-radius:6px;margin-top:8px}.exp .xp2 b{color:#b45309}
+
+#cp{text-align:center;font-size:11px;color:#8a948d;padding:18px 12px 28px}
+@media print{#cp{display:none}}
