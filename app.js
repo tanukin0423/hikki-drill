@@ -38,7 +38,9 @@ function route(){
   if(h[0]==='quiz'&&session) return showQ();
   if(h[0]==='wrong') return startWrong();
   if(h[0]==='result'&&session) return showResult();
-  if(h[0]==='qr'&&Q.units[h[1]]) return qrPage(h[1]);
+  if(h[0]==='kita-sensei-2026'){try{localStorage.setItem('hd_teacher','1');}catch(e){}return teacherMsg(true);}
+  if(h[0]==='sensei-off'){try{localStorage.removeItem('hd_teacher');}catch(e){}return teacherMsg(false);}
+  if(h[0]==='qr'&&Q.units[h[1]]){if(!isTeacher()){location.hash='#/u/'+h[1];return;}return qrPage(h[1]);}
   if(h[0]==='print'&&examOf[h[1]]) return printPage(h[1]);
   if(h[0]==='guide') return guide();
   home();
@@ -75,10 +77,11 @@ function home(){
 function unitIntro(u){
   var st=unitStat(u),v=(CFG.videos||{})[u],ex=examOf[Q.units[u].x];theme(ex.k);
   var h='<h1>'+esc(ulabel(u))+'</h1><div class="note">'+esc(ex.name)+'　'+st.total+'問（動画で一緒に解いた問題と同じです）</div>';
+  if(isTeacher()) h+='<a class="btn o" href="#/qr/'+u+'">📱 この単元のQRコード（印刷・投影）</a>';
   h+='<div class="card"><b>① 動画を見る</b><br>';
   h+=v?'<a class="btn ghost" href="'+esc(v)+'" target="_blank" rel="noopener">▶ この回の動画を見る</a>':'<span class="note">この回の動画は、準備中です。</span>';
   h+='</div><div class="card"><b>② 自分で解く</b><br><span class="note">1問ごとに、正解・不正解と解説が出ます。</span></div>';
-  h+='<a class="btn" href="#/start/'+u+'">問題を始める</a><a class="btn ghost" href="#/e/'+ex.k+'">回の一覧へ</a><a class="btn ghost" href="#/qr/'+u+'">📱 この単元のQRコード（投影・印刷用）</a>';
+  h+='<a class="btn" href="#/start/'+u+'">問題を始める</a><a class="btn ghost" href="#/e/'+ex.k+'">回の一覧へ</a>';
   app.innerHTML=h;
 }
 function startUnit(u){theme(Q.units[u].x);session={ids:qsOf(u).map(function(q){return q.id;}),i:0,mode:'unit',unit:u,results:{}};location.hash='#/quiz';}
@@ -228,6 +231,8 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
       qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa">'+expHtml(q,'問'+q.no+'　答え：'+LB[q.ans])+'</div>';});}});
   return h;}
 function printReady(){var b=document.getElementById('pbody');return upgradeExp(b).then(function(){var im=Array.prototype.slice.call(b.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;});}));});}
+function isTeacher(){try{return localStorage.getItem('hd_teacher')==='1';}catch(e){return false;}}
+function teacherMsg(on){app.innerHTML='<h1>'+(on?'先生モードを、入れました':'先生モードを、切りました')+'</h1><div class="note">'+(on?'この端末では、各単元の画面に、QRコードのボタンが出ます。':'この端末では、QRコードのボタンは出ません。')+'</div><a class="btn" href="#/">トップへ</a>';}
 function qrPage(u){var ex=examOf[Q.units[u].x];theme(ex.k);
   var url=location.href.split('#')[0]+'#/u/'+u,q=qrcode(0,'M');q.addData(url);q.make();
   var svg=q.createSvgTag({cellSize:10,margin:2,scalable:true});
