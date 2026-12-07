@@ -38,6 +38,7 @@ function route(){
   if(h[0]==='quiz'&&session) return showQ();
   if(h[0]==='wrong') return startWrong();
   if(h[0]==='result'&&session) return showResult();
+  if(h[0]==='qr'&&Q.units[h[1]]) return qrPage(h[1]);
   if(h[0]==='print'&&examOf[h[1]]) return printPage(h[1]);
   if(h[0]==='guide') return guide();
   home();
@@ -77,7 +78,7 @@ function unitIntro(u){
   h+='<div class="card"><b>① 動画を見る</b><br>';
   h+=v?'<a class="btn ghost" href="'+esc(v)+'" target="_blank" rel="noopener">▶ この回の動画を見る</a>':'<span class="note">この回の動画は、準備中です。</span>';
   h+='</div><div class="card"><b>② 自分で解く</b><br><span class="note">1問ごとに、正解・不正解と解説が出ます。</span></div>';
-  h+='<a class="btn" href="#/start/'+u+'">問題を始める</a><a class="btn ghost" href="#/e/'+ex.k+'">回の一覧へ</a>';
+  h+='<a class="btn" href="#/start/'+u+'">問題を始める</a><a class="btn ghost" href="#/e/'+ex.k+'">回の一覧へ</a><a class="btn ghost" href="#/qr/'+u+'">📱 この単元のQRコード（投影・印刷用）</a>';
   app.innerHTML=h;
 }
 function startUnit(u){theme(Q.units[u].x);session={ids:qsOf(u).map(function(q){return q.id;}),i:0,mode:'unit',unit:u,results:{}};location.hash='#/quiz';}
@@ -227,6 +228,14 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
       qs.forEach(function(q){var LB=q.lb||LET;h+='<div class="pa">'+expHtml(q,'問'+q.no+'　答え：'+LB[q.ans])+'</div>';});}});
   return h;}
 function printReady(){var b=document.getElementById('pbody');return upgradeExp(b).then(function(){var im=Array.prototype.slice.call(b.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;});}));});}
+function qrPage(u){var ex=examOf[Q.units[u].x];theme(ex.k);
+  var url=location.href.split('#')[0]+'#/u/'+u,q=qrcode(0,'M');q.addData(url);q.make();
+  var svg=q.createSvgTag({cellSize:10,margin:2,scalable:true});
+  app.innerHTML='<div class="noprint"><a class="back" href="#/u/'+u+'">← 単元の画面へ戻る</a></div>'
+   +'<div class="qrsheet"><div class="qx">'+esc(ex.name)+'</div><div class="qn">'+esc(ulabel(u))+'</div><div class="qimg">'+svg+'</div>'
+   +'<div class="qm">スマホのカメラで読み取ると、この単元の問題が開きます</div><div class="qc">© 就活の木　北山 四郎　無断転載・再配布を禁じます</div></div>'
+   +'<div class="noprint"><button class="btn o" id="qrp">このQRコードを印刷する</button><div class="note">プロジェクターに映すときは、この画面をそのまま使えます（画面を全画面にすると見やすくなります）。</div></div>';
+  document.getElementById('qrp').onclick=function(){window.print();};}
 function printPage(k){var e=examOf[k];theme(k);
   var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>🖨️ 印刷する</h1><a class="btn o" href="print/'+k+'.pdf" target="_blank" rel="noopener">📘 目次・ページ番号つきの問題集（PDF）を開く</a>'+((PDFX[k]||[]).map(function(x){return '<a class="btn o" style="margin-top:8px" href="print/'+x[0]+'.pdf" target="_blank" rel="noopener">📗 '+x[1]+'だけの小冊子（PDF）を開く</a>';}).join(''))+'<div class="note">おすすめ。開いたPDFを、そのまま印刷（または保存）できます。表紙・もくじ・ページ番号つきで、各単元ごとに、問題のあとに図つきの解説が続きます。</div><h2 style="margin-top:24px">単元を選んで印刷（かんたん版）</h2><div class="note">印刷したい単元を選び、「印刷する」を押します。各単元は「問題→図つきの解説」の順に並びます。各ページの下にページ番号が入りますが、もくじはありません（Chrome・Edge）。スマホでは「PDFで保存」も選べます。</div>';
   h+='<label class="pck"><input type="checkbox" id="pans"'+(PR.ans?' checked':'')+'> 図つきの解説もつける（各単元の問題のあと）</label>';
