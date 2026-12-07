@@ -40,6 +40,7 @@ function route(){
   if(h[0]==='result'&&session) return showResult();
   if(h[0]==='kita-sensei-2026'){try{localStorage.setItem('hd_teacher','1');}catch(e){}return teacherMsg(true);}
   if(h[0]==='sensei-off'){try{localStorage.removeItem('hd_teacher');}catch(e){}return teacherMsg(false);}
+  if(h[0]==='qrs'&&examOf[h[1]]){if(!isTeacher()){location.hash='#/e/'+h[1];return;}return qrsPage(h[1]);}
   if(h[0]==='qr'&&Q.units[h[1]]){if(!isTeacher()){location.hash='#/u/'+h[1];return;}return qrPage(h[1]);}
   if(h[0]==='print'&&examOf[h[1]]) return printPage(h[1]);
   if(h[0]==='guide') return guide();
@@ -51,7 +52,7 @@ var UI=[['勝敗','🏆'],['比の','⚖️'],['整数','🔢'],['通過','🚆'
 function uicon(u){var t=Q.units[u].n+Q.units[u].t;for(var i=0;i<UI.length;i++)if(t.indexOf(UI[i][0])>=0)return UI[i][1];return '📝';}
 function examStat(e){var t={total:0,done:0,ok:0};e.units.forEach(function(u){var x=unitStat(u);t.total+=x.total;t.done+=x.done;t.ok+=x.ok;});return t;}
 function examPage(k){var e=examOf[k];theme(k);
-  var h='<a class="back" href="#/">← 試験の一覧へ</a><h1>'+EI[k]+' '+esc(e.name)+'</h1><div class="note">'+esc(EF[k])+'</div><div class="panels u">';
+  var h='<a class="back" href="#/">← 試験の一覧へ</a><h1>'+EI[k]+' '+esc(e.name)+'</h1><div class="note">'+esc(EF[k])+'</div>'+(isTeacher()?'<a class="btn o" href="#/qrs/'+k+'">📱 この試験の全単元QRコード（一覧・印刷）</a>':'')+'<div class="panels u">';
   e.units.forEach(function(u){var st=unitStat(u),m=Q.units[u];var tag=st.done===0?'未挑戦':(st.ok===st.total?'全問正解':st.ok+'/'+st.total+'正解');
     h+='<a class="panel" href="#/u/'+u+'" style="--pc:'+e.c+';--pg:'+e.g2+'"><div class="ic">'+uicon(u)+'</div><div class="pn">'+esc(m.n)+'</div><div class="pf">'+esc(m.t)+'</div><div class="pb"><i style="width:'+(st.total?Math.round(st.done*100/st.total):0)+'%"></i></div><div class="ps">'+st.total+'問・'+tag+'</div></a>';});
   h+='</div><a class="panel prt" href="#/print/'+k+'" style="--pc:'+e.c+';--pg:'+e.g2+'"><div class="ic">🖨️</div><div class="pn">印刷する</div><div class="pf">この問題集を紙で解く（問題編・解答解説編）</div></a>';app.innerHTML=h;}
@@ -233,6 +234,12 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
 function printReady(){var b=document.getElementById('pbody');return upgradeExp(b).then(function(){var im=Array.prototype.slice.call(b.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;});}));});}
 function isTeacher(){try{return localStorage.getItem('hd_teacher')==='1';}catch(e){return false;}}
 function teacherMsg(on){app.innerHTML='<h1>'+(on?'先生モードを、入れました':'先生モードを、切りました')+'</h1><div class="note">'+(on?'この端末では、各単元の画面に、QRコードのボタンが出ます。':'この端末では、QRコードのボタンは出ません。')+'</div><a class="btn" href="#/">トップへ</a>';}
+function qrsPage(k){var e=examOf[k];theme(k);var base=location.href.split('#')[0];
+  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>📱 '+esc(e.name)+'　QRコード一覧</h1><div class="note">スマホで読み取ると、その単元の画面が開きます。1ページに6つずつ印刷されます。</div><button class="btn o" id="qrp">印刷する</button></div><div class="qgrid">';
+  e.units.forEach(function(u){var q=qrcode(0,'M');q.addData(base+'#/u/'+u);q.make();
+    h+='<div class="qcell"><div class="qn2">'+esc(ulabel(u))+'</div><div class="qimg2">'+q.createSvgTag({cellSize:10,margin:2,scalable:true})+'</div><div class="qa"><a href="#/qr/'+u+'">大きく表示</a></div></div>';});
+  h+='</div><div class="qc">© 就活の木　北山 四郎　無断転載・再配布を禁じます</div>';
+  app.innerHTML=h;document.getElementById('qrp').onclick=function(){window.print();};}
 function qrPage(u){var ex=examOf[Q.units[u].x];theme(ex.k);
   var url=location.href.split('#')[0]+'#/u/'+u,q=qrcode(0,'M');q.addData(url);q.make();
   var svg=q.createSvgTag({cellSize:10,margin:2,scalable:true});
