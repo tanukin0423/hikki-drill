@@ -41,6 +41,7 @@ function route(){
   if(h[0]==='kita-sensei-2026'){try{localStorage.setItem('hd_teacher','1');}catch(e){}return teacherMsg(true);}
   if(h[0]==='sensei-off'){try{localStorage.removeItem('hd_teacher');}catch(e){}return teacherMsg(false);}
   if(h[0]==='qrs'&&(h[1]==='all'||examOf[h[1]])){if(!isTeacher()){location.hash='#/';return;}return h[1]==='all'?qrsAll():qrsPage(h[1]);}
+  if(h[0]==='qr'&&examOf[h[1]]){if(!isTeacher()){location.hash='#/e/'+h[1];return;}return qrExam(h[1]);}
   if(h[0]==='qr'&&Q.units[h[1]]){if(!isTeacher()){location.hash='#/u/'+h[1];return;}return qrPage(h[1]);}
   if(h[0]==='print'&&examOf[h[1]]) return printPage(h[1]);
   if(h[0]==='guide') return guide();
@@ -235,15 +236,20 @@ function printBody(k){var e=examOf[k];var h='<div class="pcover"><h1>'+esc(e.nam
 function printReady(){var b=document.getElementById('pbody');return upgradeExp(b).then(function(){var im=Array.prototype.slice.call(b.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;});}));});}
 function isTeacher(){try{return localStorage.getItem('hd_teacher')==='1';}catch(e){return false;}}
 function teacherMsg(on){app.innerHTML='<h1>'+(on?'先生モードを、入れました':'先生モードを、切りました')+'</h1><div class="note">'+(on?'この端末では、各単元の画面に、QRコードのボタンが出ます。':'この端末では、QRコードのボタンは出ません。')+'</div><a class="btn" href="#/">トップへ</a>';}
+function qrCell(e,big){var q=qrcode(0,'M');q.addData(location.href.split('#')[0]+'#/e/'+e.k);q.make();
+  return '<div class="qcell qall"><div class="qn2">'+esc(e.name)+'（全体）</div><div class="qimg2">'+q.createSvgTag({cellSize:10,margin:2,scalable:true})+'</div><div class="qa">読み取ると、この問題集の一覧が開きます'+(big?'　<a href="#/qr/'+e.k+'">大きく表示</a>':'')+'</div></div>';}
+function qrExam(k){var e=examOf[k];theme(k);var q=qrcode(0,'M');q.addData(location.href.split('#')[0]+'#/e/'+k);q.make();
+  app.innerHTML='<div class="noprint"><a class="back" href="#/qrs/'+k+'">← QR一覧へ戻る</a></div><div class="qrsheet"><div class="qx">就活の木　筆記ドリル</div><div class="qn">'+esc(e.name)+'（全体）</div><div class="qimg">'+q.createSvgTag({cellSize:10,margin:2,scalable:true})+'</div><div class="qm">スマホのカメラで読み取ると、'+esc(e.name)+'の一覧が開きます</div><div class="qc">© 就活の木　北山 四郎　無断転載・再配布を禁じます</div></div><div class="noprint"><button class="btn o" id="qrp">このQRコードを印刷する</button></div>';
+  document.getElementById('qrp').onclick=function(){window.print();};}
 function qrsAll(){theme('spi');var base=location.href.split('#')[0];
   var h='<div class="noprint"><a class="back" href="#/">← トップへ戻る</a><h1>📱 全単元のQRコード一覧</h1><div class="note">スマホで読み取ると、その単元の画面が開きます。試験ごとに、1ページ6つずつ印刷されます。</div><button class="btn o" id="qrp">印刷する</button></div>';
-  Q.exams.forEach(function(e){h+='<h2 class="qexh">'+esc(e.name)+'</h2><div class="qgrid">';
+  Q.exams.forEach(function(e){h+='<h2 class="qexh">'+esc(e.name)+'</h2><div class="qgrid">'+qrCell(e,false);
     e.units.forEach(function(u){var q=qrcode(0,'M');q.addData(base+'#/u/'+u);q.make();
       h+='<div class="qcell"><div class="qn2">'+esc(ulabel(u))+'</div><div class="qimg2">'+q.createSvgTag({cellSize:10,margin:2,scalable:true})+'</div></div>';});h+='</div>';});
   h+='<div class="qc">© 就活の木　北山 四郎　無断転載・再配布を禁じます</div>';
   app.innerHTML=h;document.getElementById('qrp').onclick=function(){window.print();};}
 function qrsPage(k){var e=examOf[k];theme(k);var base=location.href.split('#')[0];
-  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>📱 '+esc(e.name)+'　QRコード一覧</h1><div class="note">スマホで読み取ると、その単元の画面が開きます。1ページに6つずつ印刷されます。</div><button class="btn o" id="qrp">印刷する</button></div><div class="qgrid">';
+  var h='<div class="noprint"><a class="back" href="#/e/'+k+'">← '+esc(e.name)+'へ戻る</a><h1>📱 '+esc(e.name)+'　QRコード一覧</h1><div class="note">一番目が「全体」のQRです（読み取ると回の一覧が開く）。そのあとが各回のQRです。1ページに6つずつ印刷されます。</div><button class="btn o" id="qrp">印刷する</button></div><div class="qgrid">'+qrCell(e,true);
   e.units.forEach(function(u){var q=qrcode(0,'M');q.addData(base+'#/u/'+u);q.make();
     h+='<div class="qcell"><div class="qn2">'+esc(ulabel(u))+'</div><div class="qimg2">'+q.createSvgTag({cellSize:10,margin:2,scalable:true})+'</div><div class="qa"><a href="#/qr/'+u+'">大きく表示</a></div></div>';});
   h+='</div><div class="qc">© 就活の木　北山 四郎　無断転載・再配布を禁じます</div>';
