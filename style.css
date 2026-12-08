@@ -92,3 +92,7 @@ details.rv{border:1px solid var(--l);border-radius:12px;padding:8px 12px;margin:
 .qall .qn2{font-size:24px;color:#111;margin:8px 0}.qall .qimg2{width:62%;background:#fff;padding:8px;border-radius:8px}.qall .qa{font-size:14px;font-weight:700;color:#222}
 @media print{.qgrid .qcell:nth-child(6n){break-after:auto}.qgrid .qcell:nth-child(6n+5){break-after:page}.qall{padding-top:9mm;border-width:2.5pt}.qall::before{font-size:11pt}.qall .qn2{font-size:20pt}.qall .qimg2{width:62mm}.qall .qa{display:block;font-size:11pt}}
 @media print{.qall .qa a{display:none}}
+.qblk .qa{font-size:12px;color:#444}.qb .qimg2{width:62%}
+@media print{.qblk{gap:5mm}.qblk .qcell{padding:3mm;break-after:auto!important;border:2pt solid #333}.qblk .qn2{font-size:12pt;color:#000}.qblk .qimg2{width:36mm}.qblk .qa{display:block;font-size:8pt}}
+@media print{.qblk{grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm}.qblk .qimg2{width:42mm}.qblk .qn2{font-size:11pt}.qblk .qcell:nth-child(6n+5){break-after:auto}}
+@media print{.qblk+.qc{margin-top:2mm}.qblk .qcell{margin:0}.qblk{margin:0}}
